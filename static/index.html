@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClipSplit Agent — creator revenue splits on Stellar</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 16px;background:#0b1020;color:#e8ecf8}
+  h1{font-size:28px} .sub{color:#9fb0d8}
+  textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #334;background:#141b33;color:#fff;font-size:15px}
+  button{padding:11px 20px;border:0;border-radius:10px;font-size:15px;cursor:pointer;margin:12px 8px 0 0}
+  #preview{background:#2a3557;color:#fff} #execute{background:#ffd84d;color:#111;font-weight:700}
+  table{width:100%;border-collapse:collapse;margin-top:18px} td,th{padding:9px;border-bottom:1px solid #2a3557;text-align:left}
+  .addr{font-family:monospace;font-size:11px;color:#9fb0d8;word-break:break-all}
+  a{color:#ffd84d} #err{color:#ff8a8a;margin-top:14px} #receipt{margin-top:18px;background:#141b33;padding:14px;border-radius:10px;display:none}
+</style>
+</head>
+<body>
+<h1>🎬 ClipSplit Agent</h1>
+<p class="sub">Tell your AI assistant how a video's revenue splits. It settles every
+collaborator in <b>one atomic Stellar transaction</b> — testnet demo, free test XLM.</p>
+<textarea id="instruction" rows="2">split 120 XLM for video day4-fitness: creator 50%, editor 30%, camera 20%</textarea>
+<br>
+<button id="preview">Preview split</button>
+<button id="execute">Execute on Stellar testnet</button>
+<div id="err"></div>
+<div id="out"></div>
+<div id="receipt"></div>
+<script>
+const $=id=>document.getElementById(id);
+async function call(path){
+  $("err").textContent=""; $("receipt").style.display="none";
+  const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({instruction:$("instruction").value})});
+  const d=await r.json();
+  if(!r.ok){$("err").textContent="⚠ "+d.error;return;}
+  $("out").innerHTML="<table><tr><th>Role</th><th>Share</th><th>Payout</th><th>Wallet</th></tr>"+
+    d.payouts.map(p=>`<tr><td>${p.name}</td><td>${p.percent}%</td><td><b>${p.amount_xlm} XLM</b></td><td class="addr">${p.address}</td></tr>`).join("")+"</table>";
+  if(d.receipt){
+    $("receipt").style.display="block";
+    $("receipt").innerHTML=`✅ Settled in ledger ${d.receipt.ledger}<br>Tx hash: <span class="addr">${d.receipt.hash}</span><br>`+
+      `<a href="${d.receipt.explorer_url}" target="_blank">View on Stellar Expert (testnet) →</a>`;
+  }
+}
+$("preview").onclick=()=>call("/api/preview");
+$("execute").onclick=()=>{ $("execute").textContent="Funding + submitting…"; call("/api/execute").finally(()=>$("execute").textContent="Execute on Stellar testnet"); };
+</script>
+</body>
+</html>
